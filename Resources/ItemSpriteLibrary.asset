@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af03f359a0c0df34f91fef98d3d0c61e, type: 3}
+  m_Name: ItemSpriteLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::SortItRight.SpriteLibrary
+  entries:
+  - key: aluminium_can
+    sprite: {fileID: 21300000, guid: 58780aa1bcf07e9459c682235e42509c, type: 3}
+  - key: cardboard_box
+    sprite: {fileID: 21300000, guid: af9abcbc4f5940642b069bfb24e98414, type: 3}
+  - key: food_scraps
+    sprite: {fileID: 21300000, guid: bc73b9d97fb28f84789f80411102d19b, type: 3}
+  - key: glass_bottle
+    sprite: {fileID: 21300000, guid: 956546944bded4f4da8c6241bb22d1b2, type: 3}
+  - key: glass_jar
+    sprite: {fileID: 21300000, guid: 85ec48069a85e0e4c9180ea9042b4e1e, type: 3}
+  - key: metal_can
+    sprite: {fileID: 21300000, guid: ce9886731629b7040b7715ae9b9d5515, type: 3}
+  - key: newspaper
+    sprite: {fileID: 21300000, guid: 5a7e08c7d564c6842b023599682c3548, type: 3}
+  - key: plastic_bottle
+    sprite: {fileID: 21300000, guid: 249234d7759fe524f9b524c5ffd42124, type: 3}
+  - key: shampoo_bottle
+    sprite: {fileID: 21300000, guid: c81897b0f4f75634c975f294484ea249, type: 3}
+  - key: used_tissue
+    sprite: {fileID: 21300000, guid: b40320a9ad300a845b3796b0b45d0e1d, type: 3}
