@@ -1,0 +1,84 @@
+{
+  "items": [
+    {
+      "id": 1,
+      "itemName": "Newspaper",
+      "category": "Paper",
+      "description": "A clean and dry newspaper.",
+      "explanation": "Clean paper can be recycled into new paper products.",
+      "imageName": "newspaper"
+    },
+    {
+      "id": 2,
+      "itemName": "Cardboard Box",
+      "category": "Paper",
+      "description": "A clean cardboard box.",
+      "explanation": "Clean and dry cardboard can be recycled.",
+      "imageName": "cardboard_box"
+    },
+    {
+      "id": 3,
+      "itemName": "Plastic Water Bottle",
+      "category": "Plastic",
+      "description": "An empty plastic water bottle.",
+      "explanation": "Empty plastic bottles may be accepted in recycling programmes.",
+      "imageName": "plastic_bottle"
+    },
+    {
+      "id": 4,
+      "itemName": "Shampoo Bottle",
+      "category": "Plastic",
+      "description": "An empty shampoo bottle.",
+      "explanation": "Empty plastic containers can often be recycled when accepted locally.",
+      "imageName": "shampoo_bottle"
+    },
+    {
+      "id": 5,
+      "itemName": "Aluminium Can",
+      "category": "Metal",
+      "description": "An empty aluminium drink can.",
+      "explanation": "Aluminium cans are valuable recyclable metal materials.",
+      "imageName": "aluminium_can"
+    },
+    {
+      "id": 6,
+      "itemName": "Metal Food Can",
+      "category": "Metal",
+      "description": "An empty metal food can.",
+      "explanation": "Clean metal cans may be recycled through suitable facilities.",
+      "imageName": "metal_can"
+    },
+    {
+      "id": 7,
+      "itemName": "Glass Jar",
+      "category": "Glass",
+      "description": "An empty glass jar.",
+      "explanation": "Accepted glass containers can be recycled.",
+      "imageName": "glass_jar"
+    },
+    {
+      "id": 8,
+      "itemName": "Glass Bottle",
+      "category": "Glass",
+      "description": "An empty glass bottle.",
+      "explanation": "Glass bottles may be recycled where suitable facilities exist.",
+      "imageName": "glass_bottle"
+    },
+    {
+      "id": 9,
+      "itemName": "Used Tissue",
+      "category": "General",
+      "description": "A used tissue.",
+      "explanation": "Used tissues are generally not accepted with ordinary paper recycling.",
+      "imageName": "used_tissue"
+    },
+    {
+      "id": 10,
+      "itemName": "Food Scraps",
+      "category": "General",
+      "description": "Leftover food scraps.",
+      "explanation": "Food scraps should not be placed in ordinary dry recycling bins.",
+      "imageName": "food_scraps"
+    }
+  ]
+}
