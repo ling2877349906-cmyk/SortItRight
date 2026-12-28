@@ -1,0 +1,51 @@
+{
+  "prologue": [
+    { "speaker": "Uncle Ahmad", "text": "Morning! You must be our new volunteer. Welcome to Taman Harmoni Recycling Centre." },
+    { "speaker": "Uncle Ahmad", "text": "Today is our monthly review. The truck leaves in 60 seconds with the last 10 items on the belt." },
+    { "speaker": "Uncle Ahmad", "text": "Sort them right and reach 70 points, and we keep our funding for next month." },
+    { "speaker": "R3CY", "text": "Beep! I am R3CY, your sorting helper. I will tell you why each answer is right. Let's go!" }
+  ],
+  "chapters": [
+    {
+      "id": 1,
+      "title": "SHIFT 1 - MORNING SHIFT",
+      "subtitle": "The conveyor belt is running!",
+      "mode": "Conveyor",
+      "intro": [
+        { "speaker": "R3CY", "text": "The conveyor is on! Click the right bin before the item falls off the belt." },
+        { "speaker": "R3CY", "text": "Don't worry - every item is one you see every day. I will explain as we go." }
+      ],
+      "winLine": "The truck leaves full of clean recycling. The centre is saved for another month!",
+      "loseLine": "The truck left... but tomorrow is another shift. Let's try again!"
+    },
+    {
+      "id": 2,
+      "title": "CLASSIC SHIFT",
+      "subtitle": "The original challenge",
+      "mode": "Classic",
+      "intro": [
+        { "speaker": "Uncle Ahmad", "text": "No belt this time - take your time and sort each item carefully." }
+      ],
+      "winLine": "Perfect sorting! The centre is proud of you.",
+      "loseLine": "Good try. Remember: clean paper, plastic, metal and glass each go in their own bin."
+    },
+    {
+      "id": 3,
+      "title": "SHIFT 2 - RAINY AFTERNOON",
+      "subtitle": "Coming in the next update",
+      "mode": "Rainy",
+      "intro": [],
+      "winLine": "",
+      "loseLine": ""
+    },
+    {
+      "id": 4,
+      "title": "SHIFT 3 - NIGHT SHIFT",
+      "subtitle": "Coming in the next update",
+      "mode": "Night",
+      "intro": [],
+      "winLine": "",
+      "loseLine": ""
+    }
+  ]
+}

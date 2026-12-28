@@ -159,10 +159,14 @@ namespace SortItRight.EditorTools
                 1400f, 1010f, 420f, 30f, TextAlignmentOptions.Right);
 
             // --- panels ---------------------------------------------------------
+            GameObject chapterPanel = BuildChapterPanel(root, controller, out TMP_Text c1Best, out TMP_Text classicBest);
             GameObject howTo = BuildHowToPlayPanel(root, controller);
             GameObject settings = BuildSettingsPanel(root, "SettingsPanel", 900f, 660f, controller.OnBackClicked);
             GameObject about = BuildAboutPanel(root, controller);
 
+            BuildKit.Wire(controller, "chapterPanel", chapterPanel);
+            BuildKit.Wire(controller, "chapter1BestText", c1Best);
+            BuildKit.Wire(controller, "classicBestText", classicBest);
             BuildKit.Wire(controller, "howToPlayPanel", howTo);
             BuildKit.Wire(controller, "settingsPanel", settings);
             BuildKit.Wire(controller, "aboutPanel", about);
@@ -170,6 +174,44 @@ namespace SortItRight.EditorTools
 
             BuildAudio(camObj, true);
             SaveScene(scene, "MainMenu");
+        }
+
+        private static GameObject BuildChapterPanel(Transform root, MainMenuController controller,
+                                                    out TMP_Text chapter1Best, out TMP_Text classicBest)
+        {
+            GameObject panel = DimLayer(root, "ChapterPanel");
+            RectTransform card = PanelCard(panel, "Card", 1200f, 820f);
+
+            BuildKit.NewLabelAt(card, "Title", "CHOOSE YOUR SHIFT", 52f, BuildKit.GREEN, 70f, 40f, 1060f, 70f,
+                                TextAlignmentOptions.Left, true);
+            BuildKit.NewLabelAt(card, "Subtitle",
+                "The truck arrives in 60 seconds. Which shift will you take?",
+                24f, BuildKit.INK_LIGHT, 70f, 110f, 1060f, 36f, TextAlignmentOptions.Left);
+
+            // Shift 1 - conveyor belt
+            Primary(card, "Shift 1  -  Morning Shift (Conveyor Belt)", 70f, 180f, 760f, 96f,
+                    controller.OnChapter1Clicked, 28f);
+            chapter1Best = BuildKit.NewLabelAt(card, "Chapter1Best", "", 22f, BuildKit.GREEN,
+                                               850f, 208f, 300f, 40f, TextAlignmentOptions.Left, true);
+
+            // Shift 2 / 3 - locked previews of the next update
+            Button locked2 = Secondary(card, "Shift 2  -  Rainy Afternoon (coming soon)", 70f, 310f, 760f, 96f,
+                                       null, 26f);
+            locked2.interactable = false;
+            Button locked3 = Secondary(card, "Shift 3  -  Night Shift (coming soon)", 70f, 440f, 760f, 96f,
+                                       null, 26f);
+            locked3.interactable = false;
+
+            // Classic shift - the original quiz
+            Secondary(card, "Classic Shift  -  Original Quiz", 70f, 570f, 760f, 96f,
+                      controller.OnClassicClicked, 28f);
+            classicBest = BuildKit.NewLabelAt(card, "ClassicBest", "", 22f, BuildKit.GREEN,
+                                              850f, 598f, 300f, 40f, TextAlignmentOptions.Left, true);
+
+            Primary(card, "Back", 900f, 710f, 230f, 68f, controller.OnBackClicked, 26f);
+
+            panel.SetActive(false);
+            return panel;
         }
 
         private static GameObject BuildHowToPlayPanel(Transform root, MainMenuController controller)
@@ -385,6 +427,32 @@ namespace SortItRight.EditorTools
 
             videoPanel.SetActive(false);
 
+            // ---------------- story dialogue panel -------------------------------
+            GameObject dialoguePanel = DimLayer(root, "DialoguePanel");
+            RectTransform dlgCard = PanelCard(dialoguePanel, "Card", 1560f, 760f);
+
+            Image portrait = BuildKit.NewSprite(dlgCard, "Portrait", BuildKit.Spr("UI/portrait_ahmad.png"),
+                                                Color.white, 80f, 150f, 420f, 420f);
+            var speaker = BuildKit.NewLabelAt(dlgCard, "Speaker", "Uncle Ahmad", 40f, BuildKit.GREEN,
+                                              540f, 70f, 900f, 60f, TextAlignmentOptions.Left, true);
+            var body = BuildKit.NewLabelAt(dlgCard, "Body", "...", 30f, BuildKit.INK,
+                                           540f, 150f, 900f, 420f, TextAlignmentOptions.TopLeft);
+            body.lineSpacing = 10f;
+            Button nextBtn = Primary(dlgCard, "Next", 1160f, 640f, 260f, 76f, null, 30f);
+            Button skipBtn = Ghost(dlgCard, "Skip", 880f, 640f, 220f, 76f, null, 26f);
+
+            StoryController story = camObj.AddComponent<StoryController>();
+            BuildKit.Wire(story, "dialoguePanel", dialoguePanel);
+            BuildKit.Wire(story, "portrait", portrait);
+            BuildKit.Wire(story, "speakerText", speaker);
+            BuildKit.Wire(story, "bodyText", body);
+            BuildKit.Wire(story, "nextButton", nextBtn);
+            BuildKit.Wire(story, "skipButton", skipBtn);
+            BuildKit.Wire(story, "ahmadSprite", BuildKit.Spr("UI/portrait_ahmad.png"));
+            BuildKit.Wire(story, "r3cySprite", BuildKit.Spr("UI/portrait_r3cy.png"));
+            BuildKit.Wire(story, "tutorialController", controller);
+            dialoguePanel.SetActive(false);
+
             BuildAudio(camObj, true);
             SaveScene(scene, "Tutorial");
         }
@@ -406,6 +474,10 @@ namespace SortItRight.EditorTools
             Transform root = canvas.transform;
 
             Background(root, "bg_game.png");
+
+            // conveyor belt strip (shown only in the conveyor shift)
+            Image belt = BuildKit.NewSprite(root, "Belt", BuildKit.Spr("UI/belt_strip.png"), Color.white,
+                                            0f, 660f, 1920f, 120f, false);
 
             // ---------------- top HUD -----------------------------------------
             var level = BuildKit.NewLabelAt(root, "LevelLabel", "RECYCLING CHALLENGE", 28f, BuildKit.GREEN,
@@ -451,6 +523,26 @@ namespace SortItRight.EditorTools
                             10f, 10f, 34f, 34f);
             var wrongText = BuildKit.NewLabelAt(wrongChip.transform, "Text", "0", 26f, BuildKit.RED,
                                              50f, 6f, 100f, 42f, TextAlignmentOptions.Left, true);
+
+            // ---------------- combo + contamination ----------------------------
+            var comboText = BuildKit.NewLabelAt(root, "ComboText", "", 30f, BuildKit.ORANGE,
+                                                80f, 162f, 420f, 46f, TextAlignmentOptions.Left, true);
+
+            Image contChip = BuildKit.NewImage(root, "ContaminationChip", BuildKit.Spr("UI/ui_chip_9s.png"),
+                                               Color.white, Image.Type.Sliced, false);
+            BuildKit.Place(contChip.rectTransform, 470f, 104f, 340f, 54f);
+            BuildKit.NewLabelAt(contChip.transform, "Label", "Contamination", 18f, BuildKit.INK_LIGHT,
+                                14f, 6f, 150f, 40f, TextAlignmentOptions.Left, true);
+            Image barBg = BuildKit.NewImage(contChip.transform, "BarBg", null, new Color(0.86f, 0.90f, 0.86f, 1f));
+            BuildKit.Place(barBg.rectTransform, 168f, 20f, 110f, 14f);
+            Image contFill = BuildKit.NewImage(contChip.transform, "BarFill", null, BuildKit.GREEN);
+            BuildKit.Place(contFill.rectTransform, 168f, 20f, 110f, 14f);
+            contFill.type = Image.Type.Filled;
+            contFill.fillMethod = Image.FillMethod.Horizontal;
+            contFill.fillOrigin = 0;
+            contFill.fillAmount = 0f;
+            var contText = BuildKit.NewLabelAt(contChip.transform, "Value", "0%", 18f, BuildKit.INK,
+                                               286f, 6f, 50f, 40f, TextAlignmentOptions.Left, true);
 
             // ---------------- item card ----------------------------------------
             GameObject itemPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFactory.ItemDisplayPath);
@@ -554,6 +646,12 @@ namespace SortItRight.EditorTools
             BuildKit.Wire(ui, "loadingPanel", loading);
             BuildKit.Wire(ui, "errorPanel", errorPanel);
             BuildKit.Wire(ui, "errorText", errorText);
+            BuildKit.Wire(ui, "chapterText", level);
+            BuildKit.Wire(ui, "comboText", comboText);
+            BuildKit.Wire(ui, "contaminationFill", contFill);
+            BuildKit.Wire(ui, "contaminationText", contText);
+            BuildKit.Wire(ui, "beltImage", belt.gameObject);
+            BuildKit.Wire(ui, "itemCardRect", itemRect);
 
             BuildKit.Wire(manager, "dataManager", data);
             BuildKit.Wire(manager, "questionManager", questions);

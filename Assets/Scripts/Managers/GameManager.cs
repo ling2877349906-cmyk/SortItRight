@@ -6,16 +6,16 @@ namespace SortItRight
     /// <summary>
     /// The brain of the game scene.
     ///
-    /// State machine: Playing -> Paused -> Playing, and Playing -> Won / Lost.
-    /// It owns the score (correct +10, wrong -5, never below 0), drives the question flow,
-    /// decides when the round is over and stores the result for ResultScene.
+    /// Core rules (unchanged from the original brief): 10 items, 60 seconds, +10 correct,
+    /// -5 wrong (never below 0), win at 70 points.
     ///
-    /// It talks to the other systems through clear references instead of doing their work:
-    ///   DataManager      - reads the JSON
-    ///   QuestionManager  - order of questions
-    ///   GameTimer        - 60s countdown
-    ///   UIManager        - HUD and feedback
-    ///   AudioManager     - music and sound effects
+    /// New story layer:
+    ///  - Conveyor mode (Shift 1): the item card slides along a belt; if it falls off the end
+    ///    before the player answers, it counts as a wrong answer.
+    ///  - Combo: consecutive correct answers earn a bonus (+5 from the 3rd, +10 from the 6th).
+    ///  - Contamination: wrong answers / missed items add 20; correct answers remove 5; at 100
+    ///    the bag is spoiled and the round is lost.
+    ///  - Stars (1-3) are saved in PlayerPrefs per chapter, together with the unlock flag.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -36,6 +36,7 @@ namespace SortItRight
 
         [Header("Rules")]
         [SerializeField] private float feedbackSeconds = 1.25f;
+        [SerializeField] private float beltSeconds = 12f;
 
         public GameState State { get; private set; } = GameState.Playing;
         public int Score { get; private set; }
@@ -44,11 +45,12 @@ namespace SortItRight
 
         private bool _acceptingInput;
         private bool _roundOver;
+        private Coroutine _beltRoutine;
 
         void Awake()
         {
             Instance = this;
-            Time.timeScale = 1f;   // a previous pause must not freeze a fresh scene
+            Time.timeScale = 1f;
         }
 
         void OnDestroy()
@@ -103,16 +105,26 @@ namespace SortItRight
                 yield break;
             }
 
-            // 3) reset the score and show the first question
+            // 3) reset the round
             Score = 0;
             CorrectCount = 0;
             WrongCount = 0;
             _roundOver = false;
+            GameSession.Combo = 0;
+            GameSession.MaxCombo = 0;
+            GameSession.Contamination = 0;
+            GameSession.Stars = 0;
+            GameSession.EndingText = "";
 
             if (ui != null)
             {
                 ui.SetScore(Score);
                 ui.SetCounts(CorrectCount, WrongCount);
+                ui.SetCombo(0);
+                ui.SetContamination(0);
+                ui.SetChapterTitle(GameSession.ChapterTitle);
+                ui.SetBeltVisible(GameSession.Mode == GameMode.Conveyor);
+                ui.ResetItemCard();
                 ui.ShowLoading(false);
             }
             if (audioManager != null) audioManager.PlayGameMusic();
@@ -134,11 +146,63 @@ namespace SortItRight
             {
                 ui.SetQuestionNumber(questionManager.Number, questionManager.Total);
                 ui.ShowItem(item, sprite);
+                ui.ResetItemCard();
             }
             SetBinInteractable(true);
             _acceptingInput = true;
+
+            if (_beltRoutine != null) StopCoroutine(_beltRoutine);
+            _beltRoutine = null;
+            if (GameSession.Mode == GameMode.Conveyor)
+                _beltRoutine = StartCoroutine(BeltRoutine());
         }
 
+        // ------------------------------------------------------- conveyor -----
+        private IEnumerator BeltRoutine()
+        {
+            float t = 0f;
+            while (State == GameState.Playing && _acceptingInput && !_roundOver)
+            {
+                t += Time.deltaTime / Mathf.Max(1f, beltSeconds);
+                if (ui != null) ui.SetItemCardX(Mathf.Lerp(UIManager.BeltStartX, UIManager.BeltEndX, t));
+                if (t >= 1f)
+                {
+                    HandleBeltMissed();
+                    yield break;
+                }
+                yield return null;
+            }
+        }
+
+        private void HandleBeltMissed()
+        {
+            if (State != GameState.Playing || _roundOver) return;
+
+            _acceptingInput = false;
+            SetBinInteractable(false);
+            questionManager.MarkAnswered();
+
+            RecyclingItem item = questionManager.Current;
+            WasteCategory correct = item != null ? item.category.ToCategory() : WasteCategory.General;
+
+            WrongCount++;
+            Score = Mathf.Max(0, Score - GameSession.PointsWrong);
+            GameSession.Combo = 0;
+            AddContamination(20);
+
+            if (audioManager != null) audioManager.PlayWrong();
+            if (ui != null)
+            {
+                ui.ShowFeedback(false, "Too slow! -" + GameSession.PointsWrong + " Points",
+                    "It fell off the belt. It belongs in " + correct.DisplayName() + ".");
+                ui.SetScore(Score);
+                ui.SetCounts(CorrectCount, WrongCount);
+                ui.SetCombo(0);
+            }
+            StartCoroutine(NextQuestionRoutine());
+        }
+
+        // ------------------------------------------------------- answers ------
         /// <summary>Called by RecyclingBinButton when the player clicks a bin.</summary>
         public void SubmitAnswer(WasteCategory choice)
         {
@@ -150,22 +214,38 @@ namespace SortItRight
             _acceptingInput = false;
             SetBinInteractable(false);
             questionManager.MarkAnswered();
+            if (_beltRoutine != null)
+            {
+                StopCoroutine(_beltRoutine);
+                _beltRoutine = null;
+            }
+            if (ui != null) ui.ResetItemCard();
 
             WasteCategory correct = item.category.ToCategory();
             bool isCorrect = choice == correct;
 
             if (isCorrect)
             {
-                Score += GameSession.PointsCorrect;
+                GameSession.Combo++;
+                if (GameSession.Combo > GameSession.MaxCombo) GameSession.MaxCombo = GameSession.Combo;
+                int bonus = GameSession.Combo >= 6 ? 10 : (GameSession.Combo >= 3 ? 5 : 0);
+                Score += GameSession.PointsCorrect + bonus;
                 CorrectCount++;
+                AddContamination(-5);
                 if (audioManager != null) audioManager.PlayCorrect();
                 if (ui != null)
-                    ui.ShowFeedback(true, "Correct! +" + GameSession.PointsCorrect + " Points", item.explanation);
+                {
+                    string title = "Correct! +" + (GameSession.PointsCorrect + bonus) + " Points";
+                    if (bonus > 0) title += "   COMBO x" + GameSession.Combo;
+                    ui.ShowFeedback(true, title, item.explanation);
+                }
             }
             else
             {
+                GameSession.Combo = 0;
                 Score = Mathf.Max(0, Score - GameSession.PointsWrong);
                 WrongCount++;
+                AddContamination(20);
                 if (audioManager != null) audioManager.PlayWrong();
                 if (ui != null)
                     ui.ShowFeedback(false, "Wrong Answer! -" + GameSession.PointsWrong + " Points",
@@ -176,20 +256,31 @@ namespace SortItRight
             {
                 ui.SetScore(Score);
                 ui.SetCounts(CorrectCount, WrongCount);
+                ui.SetCombo(GameSession.Combo);
             }
 
             StartCoroutine(NextQuestionRoutine());
         }
 
+        private void AddContamination(int delta)
+        {
+            GameSession.Contamination = Mathf.Clamp(GameSession.Contamination + delta, 0, 100);
+            if (ui != null) ui.SetContamination(GameSession.Contamination);
+        }
+
         private IEnumerator NextQuestionRoutine()
         {
-            // Feedback stays up for ~1.25s; WaitForSeconds already respects pause
-            // because Time.timeScale = 0 stops scaled time.
             yield return new WaitForSeconds(feedbackSeconds);
 
             if (_roundOver || State != GameState.Playing) yield break;
 
             if (ui != null) ui.HideFeedback();
+
+            if (GameSession.Contamination >= 100)
+            {
+                EndRound(false, false);
+                yield break;
+            }
 
             if (questionManager.ShowNext())
             {
@@ -197,7 +288,6 @@ namespace SortItRight
             }
             else
             {
-                // all questions answered -> win when the score is high enough
                 EndRound(Score >= GameSession.WinScore, false);
             }
         }
@@ -227,8 +317,16 @@ namespace SortItRight
             _acceptingInput = false;
             State = won ? GameState.Won : GameState.Lost;
 
+            if (_beltRoutine != null)
+            {
+                StopCoroutine(_beltRoutine);
+                _beltRoutine = null;
+            }
             SetBinInteractable(false);
             if (gameTimer != null) gameTimer.StopTimer();
+
+            int stars = 0;
+            if (won) stars = Score >= 90 ? 3 : (Score >= 80 ? 2 : 1);
 
             GameSession.Score = Score;
             GameSession.CorrectCount = CorrectCount;
@@ -237,6 +335,17 @@ namespace SortItRight
             GameSession.Won = won;
             GameSession.TimeExpired = timeExpired;
             GameSession.TimeLeft = gameTimer != null ? gameTimer.Remaining : 0f;
+            GameSession.Stars = stars;
+            GameSession.EndingText = StoryController.GetEnding(GameSession.Chapter, won);
+            if (string.IsNullOrEmpty(GameSession.EndingText))
+                GameSession.EndingText = won ? "Great job!" : "Don't give up - try again!";
+
+            // save best stars and unlock the next chapter
+            string starKey = "Stars_" + GameSession.Chapter;
+            int best = Mathf.Max(PlayerPrefs.GetInt(starKey, 0), stars);
+            PlayerPrefs.SetInt(starKey, best);
+            if (won) PlayerPrefs.SetInt("Unlocked_" + (GameSession.Chapter + 1), 1);
+            PlayerPrefs.Save();
 
             if (audioManager != null)
             {
@@ -250,7 +359,6 @@ namespace SortItRight
 
         private IEnumerator LoadResultRoutine()
         {
-            // Realtime so the sound is not cut off and a pause cannot block the transition.
             yield return new WaitForSecondsRealtime(0.9f);
             SceneNavigation.LoadResultScene();
         }

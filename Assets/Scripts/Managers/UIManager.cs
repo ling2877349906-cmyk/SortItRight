@@ -6,11 +6,13 @@ namespace SortItRight
 {
     /// <summary>
     /// Everything the player can see inside GameScene: HUD texts, the item card, the feedback
-    /// bubble and the pause/loading/error layers. GameManager only tells it *what* changed,
-    /// this class decides *how* it looks (usability: visibility of system status).
+    /// bubble, the combo / contamination indicators and the pause/loading/error layers.
     /// </summary>
     public class UIManager : MonoBehaviour
     {
+        public const float BeltStartX = -880f;
+        public const float BeltEndX = 1960f;
+
         [Header("HUD")]
         [SerializeField] private TMP_Text scoreText;
         [SerializeField] private TMP_Text timerText;
@@ -18,7 +20,15 @@ namespace SortItRight
         [SerializeField] private TMP_Text correctText;
         [SerializeField] private TMP_Text wrongText;
 
+        [Header("Story HUD")]
+        [SerializeField] private TMP_Text chapterText;
+        [SerializeField] private TMP_Text comboText;
+        [SerializeField] private Image contaminationFill;
+        [SerializeField] private TMP_Text contaminationText;
+        [SerializeField] private GameObject beltImage;
+
         [Header("Item card")]
+        [SerializeField] private RectTransform itemCardRect;
         [SerializeField] private Image itemImage;
         [SerializeField] private TMP_Text itemNameText;
         [SerializeField] private TMP_Text itemDescriptionText;
@@ -48,14 +58,17 @@ namespace SortItRight
         [SerializeField] private Color wrongColor = new Color(0.90f, 0.22f, 0.21f);
 
         private Vector3 _itemBaseScale = Vector3.one;
+        private Vector2 _cardBase;
 
         void Awake()
         {
             if (itemImageRect != null) _itemBaseScale = itemImageRect.localScale;
+            if (itemCardRect != null) _cardBase = itemCardRect.anchoredPosition;
             if (feedbackPanel != null) feedbackPanel.SetActive(false);
             if (pausePanel != null) pausePanel.SetActive(false);
             if (loadingPanel != null) loadingPanel.SetActive(true);
             if (errorPanel != null) errorPanel.SetActive(false);
+            if (comboText != null) comboText.text = "";
         }
 
         // ------------------------------------------------------------- HUD ----
@@ -83,6 +96,45 @@ namespace SortItRight
             if (wrongText != null) wrongText.text = wrong.ToString();
         }
 
+        // ------------------------------------------------------- story HUD ----
+        public void SetChapterTitle(string title)
+        {
+            if (chapterText != null) chapterText.text = title;
+        }
+
+        public void SetCombo(int combo)
+        {
+            if (comboText == null) return;
+            comboText.text = combo >= 2 ? "COMBO x" + combo : "";
+        }
+
+        public void SetContamination(int value)
+        {
+            float k = Mathf.Clamp01(value / 100f);
+            if (contaminationFill != null)
+            {
+                contaminationFill.fillAmount = k;
+                contaminationFill.color = k < 0.5f ? Color.Lerp(new Color(0.18f, 0.49f, 0.20f), new Color(1f, 0.60f, 0f), k * 2f)
+                                                      : Color.Lerp(new Color(1f, 0.60f, 0f), new Color(0.90f, 0.22f, 0.21f), (k - 0.5f) * 2f);
+            }
+            if (contaminationText != null) contaminationText.text = value + "%";
+        }
+
+        public void SetBeltVisible(bool visible)
+        {
+            if (beltImage != null) beltImage.SetActive(visible);
+        }
+
+        public void ResetItemCard()
+        {
+            if (itemCardRect != null) itemCardRect.anchoredPosition = _cardBase;
+        }
+
+        public void SetItemCardX(float x)
+        {
+            if (itemCardRect != null) itemCardRect.anchoredPosition = new Vector2(x, _cardBase.y);
+        }
+
         // -------------------------------------------------------- item card ---
         public void ShowItem(RecyclingItem item, Sprite sprite)
         {
@@ -96,11 +148,7 @@ namespace SortItRight
             if (itemNameText != null) itemNameText.text = item.itemName;
             if (itemDescriptionText != null) itemDescriptionText.text = item.description;
             if (itemGroup != null) itemGroup.alpha = 1f;
-            if (itemImageRect != null)
-            {
-                // small "pop" so the eye follows the new item
-                itemImageRect.localScale = _itemBaseScale * 0.94f;
-            }
+            if (itemImageRect != null) itemImageRect.localScale = _itemBaseScale * 0.94f;
         }
 
         void Update()
@@ -153,7 +201,6 @@ namespace SortItRight
             if (loadingPanel != null) loadingPanel.SetActive(show);
         }
 
-        /// <summary>Shown when recycling_items.json cannot be read, so the game never dies silently.</summary>
         public void ShowError(string message)
         {
             if (errorPanel != null) errorPanel.SetActive(true);

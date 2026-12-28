@@ -57,9 +57,11 @@ namespace SortItRight
                 wrongText.text = GameSession.WrongCount.ToString();
             if (messageText != null)
             {
-                messageText.text = won
-                    ? "You know exactly which bin every item belongs to.\nKeep sorting at home - every clean bin makes recycling work better."
-                    : "Recycling gets easier with practice.\nRemember: clean paper, plastic, metal and glass go in their own bins, and dirty items like used tissues or food scraps go to general waste.";
+                messageText.text = !string.IsNullOrEmpty(GameSession.EndingText)
+                    ? GameSession.EndingText
+                    : (won
+                        ? "You know exactly which bin every item belongs to.\nKeep sorting at home - every clean bin makes recycling work better."
+                        : "Recycling gets easier with practice.\nRemember: clean paper, plastic, metal and glass go in their own bins, and dirty items like used tissues or food scraps go to general waste.");
             }
             if (illustration != null)
                 illustration.sprite = won ? winIllustration : loseIllustration;
@@ -68,7 +70,12 @@ namespace SortItRight
             if (accentBar != null)
                 accentBar.color = accent;
             if (starRow != null)
-                starRow.SetActive(won);
+            {
+                int stars = Mathf.Clamp(GameSession.Stars, 0, 3);
+                starRow.SetActive(stars > 0);
+                for (int i = 0; i < starRow.transform.childCount; i++)
+                    starRow.transform.GetChild(i).gameObject.SetActive(i < stars);
+            }
             if (playAgainLabel != null)
                 playAgainLabel.text = won ? "Play Again" : "Try Again";
 
