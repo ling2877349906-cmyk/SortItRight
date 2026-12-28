@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Reflection;
 using TMPro;
@@ -38,6 +38,16 @@ namespace SortItRight.EditorTools
             CaptureResult(false);
             AssetDatabase.Refresh();
             Debug.Log("[ScreenshotTool] Screenshots written to " + OutputFolder);
+        }
+
+        /// <summary>Finds a named object under the canvas, including inactive panels.</summary>
+        private static Transform FindDeep(string name)
+        {
+            Canvas canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
+            if (canvas == null) return null;
+            foreach (Transform t in canvas.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
         }
 
         // ------------------------------------------------------------ scenes --
@@ -121,6 +131,12 @@ namespace SortItRight.EditorTools
             ShowPanel("SettingsPanel", true);
             Canvas.ForceUpdateCanvases();
             Render(cam, "03_settings.png");
+
+            ShowPanel("SettingsPanel", false);
+            ShowPanel("ChapterPanel", true);
+            Canvas.ForceUpdateCanvases();
+            Render(cam, "11_chapter_select.png");
+            ShowPanel("ChapterPanel", false);
         }
 
         private static void CaptureTutorial()
@@ -132,6 +148,28 @@ namespace SortItRight.EditorTools
             ShowPanel("VideoPanel", true);
             Canvas.ForceUpdateCanvases();
             Render(cam, "05_video_player.png");
+
+            ShowPanel("VideoPanel", false);
+            ShowPanel("DialoguePanel", true);
+            Transform spk = FindDeep("Speaker");
+            Transform body = FindDeep("Body");
+            Transform port = FindDeep("Portrait");
+            if (spk != null) spk.GetComponent<TMP_Text>().text = "Uncle Ahmad";
+            if (body != null)
+            {
+                TMP_Text bt = body.GetComponent<TMP_Text>();
+                bt.text = "Today is our monthly review. The truck leaves in 60 seconds with the last 10 items on the belt.";
+                bt.maxVisibleCharacters = 9999;
+            }
+            if (port != null)
+            {
+                Sprite p = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/portrait_ahmad.png");
+                Image pi = port.GetComponent<Image>();
+                pi.sprite = p; pi.enabled = p != null; pi.preserveAspect = true;
+            }
+            Canvas.ForceUpdateCanvases();
+            Render(cam, "12_story_dialogue.png");
+            ShowPanel("DialoguePanel", false);
         }
 
         private static void CaptureGameScene()
@@ -166,6 +204,27 @@ namespace SortItRight.EditorTools
             Canvas.ForceUpdateCanvases();
             Render(cam, "06_game_hud.png");
 
+            // conveyor shift view: belt visible, card sliding, combo + contamination HUD
+            if (ui != null)
+            {
+                ui.SetBeltVisible(true);
+                ui.SetChapterTitle("SHIFT 1 - MORNING SHIFT");
+                ui.SetItemCardX(-160f);
+                ui.SetCombo(3);
+                ui.SetContamination(40);
+            }
+            Canvas.ForceUpdateCanvases();
+            Render(cam, "13_conveyor_belt.png");
+
+            if (ui != null)
+            {
+                ui.SetBeltVisible(false);
+                ui.SetChapterTitle("CLASSIC SHIFT");
+                ui.ResetItemCard();
+                ui.SetCombo(0);
+                ui.SetContamination(0);
+            }
+
             if (ui != null)
             {
                 ui.ShowFeedback(true, "Correct! +10 Points",
@@ -189,6 +248,10 @@ namespace SortItRight.EditorTools
             GameSession.CorrectCount = won ? 9 : 4;
             GameSession.WrongCount = won ? 1 : 5;
             GameSession.Won = won;
+            GameSession.Stars = won ? 3 : 0;
+            GameSession.EndingText = won
+                ? "The truck leaves full of clean recycling. The centre is saved for another month!"
+                : "The truck left... but tomorrow is another shift. Let's try again!";
 
             ResultController controller = UnityEngine.Object.FindAnyObjectByType<ResultController>();
             if (controller != null)

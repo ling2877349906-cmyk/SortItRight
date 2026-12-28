@@ -229,7 +229,7 @@ namespace SortItRight
                 GameSession.Combo++;
                 if (GameSession.Combo > GameSession.MaxCombo) GameSession.MaxCombo = GameSession.Combo;
                 int bonus = GameSession.Combo >= 6 ? 10 : (GameSession.Combo >= 3 ? 5 : 0);
-                Score += GameSession.PointsCorrect + bonus;
+                Score = Mathf.Min(100, Score + GameSession.PointsCorrect + bonus);   // never above 100
                 CorrectCount++;
                 AddContamination(-5);
                 if (audioManager != null) audioManager.PlayCorrect();
