@@ -225,6 +225,70 @@ namespace SortItRight.EditorTools
                 ui.SetContamination(0);
             }
 
+            // Shift 2 - rainy afternoon: rain, dirty item and the RINSE button
+            if (ui != null)
+            {
+                ui.SetRainVisible(true);
+                ui.SetChapterTitle("SHIFT 2 - RAINY AFTERNOON");
+                RecyclingItem dirtyItem = new RecyclingItem
+                {
+                    id = 2,
+                    itemName = "Cardboard Box",
+                    category = "Paper",
+                    description = "A clean cardboard box.",
+                    explanation = "Clean and dry cardboard can be recycled.",
+                    imageName = "cardboard_box",
+                    dirty = true
+                };
+                ui.ShowItem(dirtyItem, library != null ? library.Get(dirtyItem.imageName) : null);
+                ui.SetRinseVisible(true);
+                ui.SetCombo(0);
+                ui.SetContamination(25);
+            }
+            Canvas.ForceUpdateCanvases();
+            Render(cam, "14_rainy_rinse.png");
+
+            if (ui != null)
+            {
+                ui.SetRainVisible(false);
+                ui.SetRinseVisible(false);
+            }
+
+            // Shift 3 - night shift: blackout flashlight and the repair mini-game panel
+            if (ui != null)
+            {
+                ui.SetNightVisible(true);
+                ui.SetChapterTitle("SHIFT 3 - NIGHT SHIFT");
+                ui.SetContamination(10);
+                RecyclingItem glassItem = new RecyclingItem
+                {
+                    id = 7,
+                    itemName = "Glass Jar",
+                    category = "Glass",
+                    description = "An empty glass jar.",
+                    explanation = "Accepted glass containers can be recycled.",
+                    imageName = "glass_jar"
+                };
+                ui.ShowItem(glassItem, library != null ? library.Get(glassItem.imageName) : null);
+            }
+            Transform spotT = FindDeep("Spotlight");
+            if (spotT != null) ((RectTransform)spotT).anchoredPosition = new Vector2(0f, -120f);
+            Transform repairPanel = FindDeep("RepairPanel");
+            if (repairPanel != null)
+            {
+                repairPanel.gameObject.SetActive(true);
+                Transform cnt = FindDeep("Countdown");
+                if (cnt != null) cnt.GetComponent<TMP_Text>().text = "4s";
+            }
+            Canvas.ForceUpdateCanvases();
+            Render(cam, "15_night_shift.png");
+            if (repairPanel != null) repairPanel.gameObject.SetActive(false);
+            if (ui != null)
+            {
+                ui.SetNightVisible(false);
+                ui.SetContamination(0);
+            }
+
             if (ui != null)
             {
                 ui.ShowFeedback(true, "Correct! +10 Points",
