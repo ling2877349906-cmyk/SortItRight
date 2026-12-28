@@ -3,7 +3,9 @@ namespace SortItRight
     public enum GameMode
     {
         Classic,     // original 10-question quiz
-        Conveyor     // Shift 1: items slide along a belt, sort before they fall off
+        Conveyor,    // Shift 1: items slide along a belt, sort before they fall off
+        Rainy,       // Shift 2: dirty items must be rinsed first, rain is falling
+        Night        // Shift 3: blackout flashlight + repair the belt
     }
 
     /// <summary>

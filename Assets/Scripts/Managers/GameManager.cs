@@ -33,6 +33,7 @@ namespace SortItRight
         [Header("Content")]
         [SerializeField] private RecyclingBinButton[] binButtons;
         [SerializeField] private SpriteLibrary itemSprites;
+        [SerializeField] private RepairMiniGame repairGame;
 
         [Header("Rules")]
         [SerializeField] private float feedbackSeconds = 1.25f;
@@ -45,6 +46,7 @@ namespace SortItRight
 
         private bool _acceptingInput;
         private bool _roundOver;
+        private bool _needsRinse;
         private Coroutine _beltRoutine;
 
         void Awake()
@@ -124,10 +126,21 @@ namespace SortItRight
                 ui.SetContamination(0);
                 ui.SetChapterTitle(GameSession.ChapterTitle);
                 ui.SetBeltVisible(GameSession.Mode == GameMode.Conveyor);
+                ui.SetRainVisible(GameSession.Mode == GameMode.Rainy);
+                ui.SetNightVisible(GameSession.Mode == GameMode.Night);
+                ui.SetRinseVisible(false);
                 ui.ResetItemCard();
                 ui.ShowLoading(false);
             }
             if (audioManager != null) audioManager.PlayGameMusic();
+
+            if (repairGame != null)
+            {
+                repairGame.OnResult -= HandleRepairResult;
+                repairGame.OnResult += HandleRepairResult;
+                if (GameSession.Mode == GameMode.Night) repairGame.StartGame();
+                else repairGame.StopGame();
+            }
 
             ShowCurrentQuestion();
 
@@ -148,6 +161,8 @@ namespace SortItRight
                 ui.ShowItem(item, sprite);
                 ui.ResetItemCard();
             }
+            _needsRinse = GameSession.Mode == GameMode.Rainy && item.dirty;
+            if (ui != null) ui.SetRinseVisible(_needsRinse);
             SetBinInteractable(true);
             _acceptingInput = true;
 
@@ -222,7 +237,11 @@ namespace SortItRight
             if (ui != null) ui.ResetItemCard();
 
             WasteCategory correct = item.category.ToCategory();
-            bool isCorrect = choice == correct;
+            bool isCorrect = choice == correct && !_needsRinse;
+            if (_needsRinse)
+            {
+                if (ui != null) ui.SetRinseVisible(false);
+            }
 
             if (isCorrect)
             {
@@ -248,8 +267,13 @@ namespace SortItRight
                 AddContamination(20);
                 if (audioManager != null) audioManager.PlayWrong();
                 if (ui != null)
-                    ui.ShowFeedback(false, "Wrong Answer! -" + GameSession.PointsWrong + " Points",
-                        "It belongs in " + correct.DisplayName() + ". " + item.explanation);
+                {
+                    string wrongDetail = "It belongs in " + correct.DisplayName() + ". " + item.explanation;
+                    if (_needsRinse)
+                        wrongDetail = "It still has mud on it! Press RINSE first, then sort it into " +
+                                      correct.DisplayName() + ".";
+                    ui.ShowFeedback(false, "Wrong Answer! -" + GameSession.PointsWrong + " Points", wrongDetail);
+                }
             }
 
             if (ui != null)
@@ -266,6 +290,45 @@ namespace SortItRight
         {
             GameSession.Contamination = Mathf.Clamp(GameSession.Contamination + delta, 0, 100);
             if (ui != null) ui.SetContamination(GameSession.Contamination);
+        }
+
+        /// <summary>Shift 2: the Rinse button cleans a dirty item so it can be sorted.</summary>
+        public void OnRinseClicked()
+        {
+            if (State != GameState.Playing || !_acceptingInput || !_needsRinse) return;
+            _needsRinse = false;
+            if (ui != null)
+            {
+                ui.SetRinseVisible(false);
+                ui.ShowFeedback(true, "Rinsed!", "Clean and ready - now choose the right bin.");
+            }
+            if (audioManager != null) audioManager.PlayClick();
+            StartCoroutine(HideFeedbackLater(1.0f));
+        }
+
+        private IEnumerator HideFeedbackLater(float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            if (!_roundOver && State == GameState.Playing && _acceptingInput && ui != null)
+                ui.HideFeedback();
+        }
+
+        /// <summary>Shift 3: result of the belt repair mini-game.</summary>
+        private void HandleRepairResult(bool success)
+        {
+            if (_roundOver || State != GameState.Playing) return;
+            if (success)
+            {
+                AddContamination(-10);
+                if (ui != null) ui.ShowFeedback(true, "Belt repaired!", "Contamination -10%");
+            }
+            else
+            {
+                AddContamination(15);
+                if (audioManager != null) audioManager.PlayWrong();
+                if (ui != null) ui.ShowFeedback(false, "Belt jammed!", "Contamination +15%");
+            }
+            StartCoroutine(HideFeedbackLater(1.1f));
         }
 
         private IEnumerator NextQuestionRoutine()
@@ -324,6 +387,8 @@ namespace SortItRight
             }
             SetBinInteractable(false);
             if (gameTimer != null) gameTimer.StopTimer();
+            if (repairGame != null) repairGame.StopGame();
+            if (ui != null) ui.SetRinseVisible(false);
 
             int stars = 0;
             if (won) stars = Score >= 90 ? 3 : (Score >= 80 ? 2 : 1);

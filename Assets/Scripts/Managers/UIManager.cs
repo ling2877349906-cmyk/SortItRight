@@ -26,6 +26,9 @@ namespace SortItRight
         [SerializeField] private Image contaminationFill;
         [SerializeField] private TMP_Text contaminationText;
         [SerializeField] private GameObject beltImage;
+        [SerializeField] private GameObject rainObject;
+        [SerializeField] private GameObject nightObject;
+        [SerializeField] private GameObject rinseButton;
 
         [Header("Item card")]
         [SerializeField] private RectTransform itemCardRect;
@@ -123,6 +126,21 @@ namespace SortItRight
         public void SetBeltVisible(bool visible)
         {
             if (beltImage != null) beltImage.SetActive(visible);
+        }
+
+        public void SetRainVisible(bool visible)
+        {
+            if (rainObject != null) rainObject.SetActive(visible);
+        }
+
+        public void SetNightVisible(bool visible)
+        {
+            if (nightObject != null) nightObject.SetActive(visible);
+        }
+
+        public void SetRinseVisible(bool visible)
+        {
+            if (rinseButton != null) rinseButton.SetActive(visible);
         }
 
         public void ResetItemCard()

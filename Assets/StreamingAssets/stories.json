@@ -32,20 +32,26 @@
     {
       "id": 3,
       "title": "SHIFT 2 - RAINY AFTERNOON",
-      "subtitle": "Coming in the next update",
+      "subtitle": "Rain is making the items dirty!",
       "mode": "Rainy",
-      "intro": [],
-      "winLine": "",
-      "loseLine": ""
+      "intro": [
+        { "speaker": "Uncle Ahmad", "text": "Oh no - the rain is coming in! Some items are covered in mud now." },
+        { "speaker": "R3CY", "text": "Dirty items cannot go straight into the recycling. Press RINSE first, then pick the bin!" }
+      ],
+      "winLine": "Every item is clean and dry. The truck can take the whole load!",
+      "loseLine": "Muddy recycling spoils the whole bag... rinse first next time!"
     },
     {
       "id": 4,
       "title": "SHIFT 3 - NIGHT SHIFT",
-      "subtitle": "Coming in the next update",
+      "subtitle": "Blackout! Find the items and repair the belt.",
       "mode": "Night",
-      "intro": [],
-      "winLine": "",
-      "loseLine": ""
+      "intro": [
+        { "speaker": "Uncle Ahmad", "text": "The power is out! Only your flashlight works now." },
+        { "speaker": "R3CY", "text": "Move your mouse to shine the light, and tap the blinking spots to repair the belt!" }
+      ],
+      "winLine": "The lights are back on, the belt is fixed and the truck leaves on time. Legendary night shift!",
+      "loseLine": "The dark made it hard... but tomorrow is another shift. You can do it!"
     }
   ]
 }

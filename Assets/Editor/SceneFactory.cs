@@ -194,13 +194,11 @@ namespace SortItRight.EditorTools
             chapter1Best = BuildKit.NewLabelAt(card, "Chapter1Best", "", 22f, BuildKit.GREEN,
                                                850f, 208f, 300f, 40f, TextAlignmentOptions.Left, true);
 
-            // Shift 2 / 3 - locked previews of the next update
-            Button locked2 = Secondary(card, "Shift 2  -  Rainy Afternoon (coming soon)", 70f, 310f, 760f, 96f,
-                                       null, 26f);
-            locked2.interactable = false;
-            Button locked3 = Secondary(card, "Shift 3  -  Night Shift (coming soon)", 70f, 440f, 760f, 96f,
-                                       null, 26f);
-            locked3.interactable = false;
+            // Shift 2 / 3 - playable
+            Secondary(card, "Shift 2  -  Rainy Afternoon (Rinse & Rain)", 70f, 310f, 760f, 96f,
+                      controller.OnChapter2Clicked, 26f);
+            Secondary(card, "Shift 3  -  Night Shift (Blackout & Repair)", 70f, 440f, 760f, 96f,
+                      controller.OnChapter3Clicked, 26f);
 
             // Classic shift - the original quiz
             Secondary(card, "Classic Shift  -  Original Quiz", 70f, 570f, 760f, 96f,
@@ -479,6 +477,13 @@ namespace SortItRight.EditorTools
             Image belt = BuildKit.NewSprite(root, "Belt", BuildKit.Spr("UI/belt_strip.png"), Color.white,
                                             0f, 660f, 1920f, 120f, false);
 
+            // rain layer (shown only in Shift 2 - Rainy Afternoon)
+            RectTransform rain = BuildKit.NewRect("Rain", root);
+            BuildKit.Stretch(rain);
+            RainEffect2D rainFx = rain.gameObject.AddComponent<RainEffect2D>();
+            BuildKit.Wire(rainFx, "dropSprite", BuildKit.Spr("UI/raindrop.png"));
+            rain.gameObject.SetActive(false);
+
             // ---------------- top HUD -----------------------------------------
             var level = BuildKit.NewLabelAt(root, "LevelLabel", "RECYCLING CHALLENGE", 28f, BuildKit.GREEN,
                                          80f, 32f, 520f, 44f, TextAlignmentOptions.Left, true);
@@ -556,6 +561,11 @@ namespace SortItRight.EditorTools
             var itemDesc = itemGo.transform.Find("Description").GetComponent<TextMeshProUGUI>();
             CanvasGroup itemGroup = itemGo.GetComponent<CanvasGroup>();
 
+            // Rinse button (Shift 2): shown only when the current item is dirty
+            Button rinseBtn = BuildKit.NewButton(itemGo.transform, "RinseButton", "RINSE", 280f, 486f, 240f, 64f,
+                                                 BtnSprite("btn_primary_9s.png"), BuildKit.BLUE, Color.white, 26f, null);
+            rinseBtn.gameObject.SetActive(false);
+
             // ---------------- feedback ------------------------------------------
             GameObject feedbackPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabFactory.FeedbackPanelPath);
             GameObject feedbackGo = (GameObject)PrefabUtility.InstantiatePrefab(feedbackPrefab, root);
@@ -597,6 +607,43 @@ namespace SortItRight.EditorTools
                                 BuildKit.Spr("Icons/icon_pause.png"), 1770f, 24f, 74f, Color.white,
                                 null);
             UnityEventTools.AddPersistentListener(pauseBtn.onClick, new UnityAction(pause.Pause));
+
+            // ---------------- night overlay (Shift 3) ---------------------------
+            RectTransform night = BuildKit.NewRect("NightOverlay", root);
+            BuildKit.Stretch(night);
+            Image spot = BuildKit.NewImage(night, "Spotlight", BuildKit.Spr("UI/night_spotlight.png"), Color.white,
+                                           Image.Type.Simple, false);
+            RectTransform spotRt = spot.rectTransform;
+            spotRt.anchorMin = spotRt.anchorMax = new Vector2(0.5f, 0.5f);
+            spotRt.pivot = new Vector2(0.5f, 0.5f);
+            spotRt.sizeDelta = new Vector2(3600f, 3600f);
+            spotRt.anchoredPosition = Vector2.zero;
+            NightOverlay2D nightFx = night.gameObject.AddComponent<NightOverlay2D>();
+            BuildKit.Wire(nightFx, "spotlight", spotRt);
+            night.gameObject.SetActive(false);
+
+            // ---------------- repair mini-game (Shift 3) ------------------------
+            RectTransform repairRoot = BuildKit.NewRect("RepairMiniGame", root);
+            BuildKit.Stretch(repairRoot);
+            Image repairCard = BuildKit.NewImage(repairRoot, "RepairPanel", BuildKit.Spr("UI/ui_card_9s.png"),
+                                                 Color.white, Image.Type.Sliced, true);
+            BuildKit.Place(repairCard.rectTransform, 500f, 230f, 920f, 230f);
+            BuildKit.NewLabelAt(repairCard.rectTransform, "Title", "REPAIR THE BELT!", 34f, BuildKit.RED,
+                                0f, 18f, 920f, 48f, TextAlignmentOptions.Center, true);
+            var repairCount = BuildKit.NewLabelAt(repairCard.rectTransform, "Countdown", "5s", 28f, BuildKit.INK,
+                                                  760f, 22f, 120f, 40f, TextAlignmentOptions.Right, true);
+            Button[] spots = new Button[3];
+            for (int i = 0; i < 3; i++)
+            {
+                spots[i] = BuildKit.NewButton(repairCard.rectTransform, "Spot" + i, "FIX", 70f + i * 270f, 90f,
+                                              240f, 100f, BtnSprite("btn_primary_9s.png"), BuildKit.AMBER,
+                                              Color.white, 30f, null);
+            }
+            RepairMiniGame repair = repairRoot.gameObject.AddComponent<RepairMiniGame>();
+            BuildKit.Wire(repair, "panel", repairCard.gameObject);
+            BuildKit.WireArray(repair, "spots", spots.Cast<Object>().ToList());
+            BuildKit.Wire(repair, "countdownText", repairCount);
+            repairCard.gameObject.SetActive(false);
 
             // ---------------- overlay panels ------------------------------------
             GameObject pausePanel = BuildPausePanel(root, pause, out GameObject pauseButtons, out GameObject pauseSettings);
@@ -651,6 +698,9 @@ namespace SortItRight.EditorTools
             BuildKit.Wire(ui, "contaminationFill", contFill);
             BuildKit.Wire(ui, "contaminationText", contText);
             BuildKit.Wire(ui, "beltImage", belt.gameObject);
+            BuildKit.Wire(ui, "rainObject", rain.gameObject);
+            BuildKit.Wire(ui, "nightObject", night.gameObject);
+            BuildKit.Wire(ui, "rinseButton", rinseBtn.gameObject);
             BuildKit.Wire(ui, "itemCardRect", itemRect);
 
             BuildKit.Wire(manager, "dataManager", data);
@@ -659,8 +709,10 @@ namespace SortItRight.EditorTools
             BuildKit.Wire(manager, "ui", ui);
             BuildKit.Wire(manager, "audioManager", audio);
             BuildKit.Wire(manager, "itemSprites", library);
+            BuildKit.Wire(manager, "repairGame", repair);
             BuildKit.WireArray(manager, "binButtons", bins.Cast<Object>().ToList());
             BuildKit.WireFloat(manager, "feedbackSeconds", 1.25f);
+            UnityEventTools.AddPersistentListener(rinseBtn.onClick, new UnityAction(manager.OnRinseClicked));
 
             BuildKit.WireFloat(timer, "startingTime", GameSession.StartingTime);
 

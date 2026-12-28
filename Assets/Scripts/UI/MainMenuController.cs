@@ -60,6 +60,16 @@ namespace SortItRight
             StartChapter(GameMode.Classic, 2, "CLASSIC SHIFT");
         }
 
+        public void OnChapter2Clicked()
+        {
+            StartChapter(GameMode.Rainy, 3, "SHIFT 2 - RAINY AFTERNOON");
+        }
+
+        public void OnChapter3Clicked()
+        {
+            StartChapter(GameMode.Night, 4, "SHIFT 3 - NIGHT SHIFT");
+        }
+
         private void StartChapter(GameMode mode, int chapter, string title)
         {
             GameSession.Mode = mode;

@@ -82,7 +82,13 @@ namespace SortItRight
             {
                 menu.OnPlayClicked();                          // opens the chapter panel
                 yield return WaitFrames(50);                   // chapter panel ~1.7 s
-                menu.OnChapter1Clicked();                      // Shift 1 - conveyor belt
+                switch (DemoSession.ChapterToRecord)
+                {
+                    case 2: menu.OnClassicClicked(); break;
+                    case 3: menu.OnChapter2Clicked(); break;
+                    case 4: menu.OnChapter3Clicked(); break;
+                    default: menu.OnChapter1Clicked(); break;
+                }
             }
 
             yield return WaitForScene("Tutorial");
@@ -131,6 +137,14 @@ namespace SortItRight
                 }
 
                 WasteCategory correct = qm.Current.category.ToCategory();
+
+                // Shift 2: rinse a dirty item before sorting it
+                if (GameSession.Mode == GameMode.Rainy && qm.Current.dirty)
+                {
+                    GameManager.Instance.OnRinseClicked();
+                    yield return WaitFrames(20);
+                }
+
                 WasteCategory choice = (i == 1) ? OtherCategory(correct) : correct;
                 GameManager.Instance.SubmitAnswer(choice);
 

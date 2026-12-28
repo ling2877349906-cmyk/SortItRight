@@ -15,6 +15,7 @@ namespace SortItRight
         public string description;
         public string explanation;
         public string imageName;     // sprite name inside Assets/Art/Items
+        public bool dirty;           // Shift 2 (Rainy): the item must be rinsed before sorting
     }
 
     /// <summary>Root object of the JSON file: { "items": [ ... ] }</summary>
